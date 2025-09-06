@@ -14,6 +14,7 @@ public class Cell
     // Game conditions
     public bool grassed { get; set; }
     public bool tented { get; set; }
+    public bool error { get; set; }
 
     public Cell()
     {
@@ -22,6 +23,7 @@ public class Cell
 
         grassed = false;
         tented = false;
+        error = false;
         theory_tent = false;
     }
 

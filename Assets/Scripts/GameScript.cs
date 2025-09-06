@@ -3,6 +3,8 @@ using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
+using Unity.VisualScripting.Antlr3.Runtime.Tree;
 using UnityEditor;
 using UnityEditor.Tilemaps;
 using UnityEngine;
@@ -17,6 +19,17 @@ public class GameScript : MonoBehaviour
     private int[] _tentsCols;
 
     private Stack<PolloLoco> _treesTemporal;
+    private int _remainingTents;
+
+    // logic
+
+    private bool grassing = false;
+    private bool erasing = false;
+    private bool blocked = false;
+
+
+    private int[] userTentsRows;
+    private int[] userTentsCols;
 
     // seed
 
@@ -25,6 +38,8 @@ public class GameScript : MonoBehaviour
     // Tiles (as array): 0-> normal 1-> grass 2-> tree 3-> tent
 
     public TileBase[] CellSprites;
+    public TileBase[] NumbersSprites;
+    public TileBase[] ErrorSprites;
 
     /*
     public Texture2D CellGrassSprite;
@@ -35,6 +50,7 @@ public class GameScript : MonoBehaviour
 
     public Tilemap TentsMap;
 
+    [SerializeField] private GameObject _text;
 
     public int _size;
 
@@ -59,6 +75,7 @@ public class GameScript : MonoBehaviour
 
     void NewBoard()
     {
+        _remainingTents = _trees;
         _board = new Cell[_size,_size];
 
         for (int i = 0; i < _size; i++)
@@ -71,6 +88,10 @@ public class GameScript : MonoBehaviour
 
         _tentsRows = new int[_size];
         _tentsCols = new int[_size];
+
+
+        userTentsCols = new int[_size];
+        userTentsRows = new int[_size];
 
         _treesTemporal = new Stack<PolloLoco>();
 
@@ -116,6 +137,7 @@ public class GameScript : MonoBehaviour
                                 Debug.Log(_treesTemporal);
 
                                 backTrack(lastTree.tree_i, lastTree.tree_j, lastTree.tent_i, lastTree.tent_j);
+                                i--;
 
                                 roundCompleted = false;
                             }
@@ -176,8 +198,6 @@ public class GameScript : MonoBehaviour
 
     }
 
-
-
     bool validateTentAndSetIfSo(int random_i, int random_j)
     {
         // Validate
@@ -185,17 +205,6 @@ public class GameScript : MonoBehaviour
 
         int[] i_directions = { -1, -1, -1, 0, 0, 1, 1, 1 };
         int[] j_directions = { -1, 0, 1, -1, 1, -1, 0, 1};
-
-
-        /*
-        for (int i = 0; i < i_directions.Length; i++)
-        {
-            if (i_directions[i] + random_i < _size && i_directions[i] + random_i >= 0 &&
-                j_directions[i] + random_j < _size && j_directions[i] + random_j >= 0)
-            {
-            //    if (!_board[i_directions[i] + random_i, j_directions[i] + random_j].IsAreaFree()) return false;
-            }
-        }*/
 
         setTent(random_i, random_j);
         return true;
@@ -223,11 +232,8 @@ public class GameScript : MonoBehaviour
         _board[tree_i, tree_j].tree = false;
         _board[tent_i, tent_j].theory_tent = false;
 
-
-        // Set
         int[] i_directions = { -1, -1, -1, 0, 0, 1, 1, 1 };
         int[] j_directions = { -1, 0, 1, -1, 1, -1, 0, 1 };
-
 
         for (int i = 0; i < i_directions.Length; i++)
         {
@@ -256,8 +262,10 @@ public class GameScript : MonoBehaviour
                 }
             }
         }
+        printNumbers();
+
     }
-    void solve()
+    void solvePrint()
     {
         TentsMap.ClearAllTiles();
         for (int i = 0; i < _size; i++)
@@ -278,19 +286,259 @@ public class GameScript : MonoBehaviour
                 }
             }
         }
-    }
 
+        printNumbers();
+
+    }
+    void printNumbers()
+    {
+        for (int i = 0; i < _size; i++)
+        {
+            if (_tentsCols[i] > 9)
+            {
+                TentsMap.SetTile(new Vector3Int(_size, i), NumbersSprites[10]);
+            }
+            else
+            {
+                TentsMap.SetTile(new Vector3Int(_size, i), NumbersSprites[_tentsCols[i]]);
+            }
+            if (_tentsRows[i] > 9)
+            {
+                TentsMap.SetTile(new Vector3Int(i, _size), NumbersSprites[10]);
+            }
+            else
+            {
+                TentsMap.SetTile(new Vector3Int(i, _size), NumbersSprites[_tentsRows[i]]);
+            }
+        }
+
+    }
     void Update()
     {
         if (Input.GetKeyDown(KeyCode.R))
         {
+            _text.SetActive(false);
             NewBoard();
             printBoard();
+            blocked = false;
         }
         else if (Input.GetKeyDown(KeyCode.S))
         {
-            solve();
+            blocked = true;
+            solvePrint();
         }
 
+        // Poner hierba
+        else if (Input.GetMouseButtonDown(1) && !blocked)
+        {
+            Vector3Int vector = getCell();
+            if (validPositionCell(vector) && !_board[vector.x, vector.y].tree)
+            {
+                if (_board[vector.x, vector.y].grassed)
+                {
+                    TentsMap.SetTile(vector, CellSprites[0]);
+                    _board[vector.x, vector.y].grassed = false;
+                    
+                    erasing = true;
+                }
+                else if (!_board[vector.x, vector.y].grassed && !_board[vector.x, vector.y].tented)
+                {
+                    TentsMap.SetTile(vector, CellSprites[1]);
+                    _board[vector.x, vector.y].grassed = true;
+                    
+                    grassing = true;
+                }
+            }
+        }
+        else if (Input.GetMouseButton(1) && !blocked)
+        {
+            Vector3Int vector = getCell();
+            if (validPositionCell(vector) && !_board[vector.x, vector.y].tree)
+            {
+                if (!_board[vector.x, vector.y].grassed && grassing)
+                {
+                    TentsMap.SetTile(vector, CellSprites[1]);
+                    _board[vector.x, vector.y].grassed = true;
+                    _board[vector.x, vector.y].tented = false;
+
+                    grassing = true;
+                }
+                else if (_board[vector.x, vector.y].grassed && erasing)
+                {
+                    TentsMap.SetTile(vector, CellSprites[0]);
+                    _board[vector.x, vector.y].grassed = false;
+                }
+            }
+        }
+        else if (Input.GetMouseButtonUp(1) && !blocked)
+        {
+           grassing = false;
+           erasing = false;   
+        }
+        else if (Input.GetMouseButtonDown(0) && !blocked)
+        {
+            Vector3Int vector = getCell();
+            if (validPositionCell(vector) && !_board[vector.x, vector.y].tree)
+            {
+                if (_board[vector.x, vector.y].tented)
+                {
+                    TentsMap.SetTile(vector, CellSprites[0]);
+                    _board[vector.x, vector.y].tented = false;
+
+                    if (_board[vector.x, vector.y].theory_tent) _remainingTents++;
+
+                    _board[vector.x, vector.y].error = false;
+
+                    // Check Row/Cols Errors
+
+                    userTentsRows[vector.x]--;
+                    userTentsCols[vector.y]--;
+
+                    if (userTentsRows[vector.x] <= _tentsRows[vector.x])
+                    {
+                        if (_tentsRows[vector.x] > 9)
+                        {
+                            TentsMap.SetTile(new Vector3Int(vector.x, _size), NumbersSprites[10]);
+                        }
+                        else
+                        {
+                            TentsMap.SetTile(new Vector3Int(vector.x, _size), NumbersSprites[_tentsRows[vector.x]]);
+                        }
+                    }
+                    if (userTentsCols[vector.y] <= _tentsCols[vector.y])
+                    {
+                        if (_tentsCols[vector.y] > 9)
+                        {
+                            TentsMap.SetTile(new Vector3Int(_size, vector.y), NumbersSprites[10]);
+                        }
+                        else
+                        {
+                            TentsMap.SetTile(new Vector3Int(_size, vector.y), NumbersSprites[_tentsCols[vector.y]]);
+                        }
+                    }
+
+
+                    // Now we check tents that were close
+                    int[] i_directions = { -1, -1, -1, 0, 0, 1, 1, 1 };
+                    int[] j_directions = { -1, 0, 1, -1, 1, -1, 0, 1 };
+
+                    for (int i = 0; i < i_directions.Length; i++)
+                    {
+                        if (i_directions[i] + vector.x < _size && i_directions[i] + vector.x >= 0 &&
+                            j_directions[i] + vector.y < _size && j_directions[i] + vector.y >= 0 &&
+                            _board[i_directions[i] + vector.x, j_directions[i] + vector.y].tented)
+                        {
+                            bool[,] vis = new bool[_size, _size];
+                            checkTentErrorAdd(new Vector3Int(i_directions[i] + vector.x, j_directions[i] + vector.y), ref vis);
+                        }
+                    }
+
+
+                }
+                else
+                {
+                    _board[vector.x, vector.y].tented = true;
+                    _board[vector.x, vector.y].grassed = false;
+
+                    if (_board[vector.x, vector.y].theory_tent) _remainingTents--;
+
+                    if (_remainingTents == 0)
+                    {
+                        _text.SetActive(true);
+                    }
+
+                    // Check Row/Cols Errors
+                    userTentsRows[vector.x]++;
+                    userTentsCols[vector.y]++;
+
+                    if (userTentsRows[vector.x] > _tentsRows[vector.x])
+                    {
+                        if (_tentsRows[vector.x] > 9)
+                        {
+                            TentsMap.SetTile(new Vector3Int(vector.x, _size), ErrorSprites[10]);
+                        }
+                        else
+                        {
+                            TentsMap.SetTile(new Vector3Int(vector.x, _size), ErrorSprites[_tentsRows[vector.x]]);
+                        }
+                    }
+                    if (userTentsCols[vector.y] > _tentsCols[vector.y])
+                    {
+                        if (_tentsCols[vector.y] > 9)
+                        {
+                            TentsMap.SetTile(new Vector3Int(_size, vector.y), ErrorSprites[10]);
+                        }
+                        else
+                        {
+                            TentsMap.SetTile(new Vector3Int(_size, vector.y), ErrorSprites[_tentsCols[vector.y]]);
+                        }
+                    }
+
+
+                    bool[,] vis = new bool[_size, _size];
+                    checkTentErrorAdd(vector, ref vis);
+
+                }
+            }
+        }
+
+    }
+    // Here we decide Tent Color!
+    // We check if there's a Tent close -> true
+    // We check if there's a Tree close -> false
+    // We will use an DFS type algorithm
+    private void checkTentErrorAdd(Vector3Int vector, ref bool[,] vis)
+    {
+        if (vis[vector.x, vector.y]) return;
+
+        vis[vector.x, vector.y] = true;
+        // Set
+        int[] i_directions = { -1, -1, -1, 0, 0, 1, 1, 1 };
+        int[] j_directions = { -1, 0, 1, -1, 1, -1, 0, 1 };
+
+        bool isTreeClose = false;
+        bool isTentClose = false;
+        for (int i = 0; i < i_directions.Length; i++)
+        {
+            if (i_directions[i] + vector.x < _size && i_directions[i] + vector.x >= 0 &&
+                j_directions[i] + vector.y < _size && j_directions[i] + vector.y >= 0)
+            {
+                if (_board[i_directions[i] + vector.x, j_directions[i] + vector.y].tree 
+                    && (i_directions[i] == 0 ||j_directions[i] == 0)) isTreeClose = true;
+                
+
+                if (_board[i_directions[i] + vector.x, j_directions[i] + vector.y].tented)
+                {
+                    isTentClose = true;
+
+                    checkTentErrorAdd(new Vector3Int(i_directions[i] + vector.x, j_directions[i] + vector.y), ref vis);
+                }
+            }
+        }
+        if (!isTreeClose || isTentClose)
+        {
+            _board[vector.x, vector.y].error = true;
+            TentsMap.SetTile(vector, CellSprites[4]);
+        }
+        else
+        {
+            _board[vector.x, vector.y].error = false;
+            TentsMap.SetTile(vector, CellSprites[3]);
+        }
+    }
+
+
+
+    private Vector3Int getCell()
+    {
+        Vector3 worldPosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+        return TentsMap.WorldToCell(worldPosition);
+    }
+
+    private bool validPositionCell(Vector3Int vector)
+    {
+        if (vector.x < 0 || vector.x >= _size) return false;
+        if (vector.y < 0 || vector.y >= _size) return false;
+        return true;
     }
 }
