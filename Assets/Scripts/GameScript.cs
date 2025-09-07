@@ -67,8 +67,10 @@ public class GameScript : MonoBehaviour
         printBoard();
 
 
-        Camera.main.transform.position = new Vector3(_size / 2f, _size / 2f, -1f);
-        Camera.main.orthographicSize = 6f;
+        Camera.main.transform.position = new Vector3(_size, _size / 2f, -1f);
+
+        // Quiero que más o menos la escala sea similar a 8 -> 6f, entonces:
+        Camera.main.orthographicSize = (_size*6f)/8f;
 
     }
 
@@ -322,10 +324,7 @@ public class GameScript : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.R))
         {
-            _text.SetActive(false);
-            NewBoard();
-            printBoard();
-            blocked = false;
+            newGame();
         }
         else if (Input.GetKeyDown(KeyCode.S))
         {
@@ -578,7 +577,21 @@ public class GameScript : MonoBehaviour
     private void Win()
     {
         blocked = true;
-        _text.SetActive(true);
+
+        _text.SetActive(true); 
+        LeanTween.cancel(_text);
+        LeanTween.scale(_text, new Vector3(0.75f, 0.75f), 1f).setEaseOutExpo();
+
+    }
+
+    public void newGame()
+    {
+        LeanTween.cancel(_text);
+        LeanTween.scale(_text, new Vector3(0.5f, 0.5f), 1f).setEaseOutExpo();
+        _text.SetActive(false);
+        NewBoard();
+        printBoard();
+        blocked = false;
     }
 
     private Vector3Int getCell()
