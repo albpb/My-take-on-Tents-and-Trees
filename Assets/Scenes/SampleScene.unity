@@ -637,7 +637,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b4c8159c4a2f3e246bc7a05d046a4f77, type: 2}
   - {fileID: 11400000, guid: 3b289616b1b95fa47bbb6cce7933b511, type: 2}
   NumbersSprites:
-  - {fileID: 11400000, guid: e702240cd53949a4a8874d5c00df0304, type: 2}
+  - {fileID: 11400000, guid: 4aca03f04b5484f40ac9c736a493f13a, type: 2}
   - {fileID: 11400000, guid: 2482c8461298f6c44a16596d827ffbf1, type: 2}
   - {fileID: 11400000, guid: 06f03c8ee08695e438be8be63789ff0f, type: 2}
   - {fileID: 11400000, guid: 443d3ad2219c7ad4e8894a04698fe8fc, type: 2}
@@ -660,6 +660,18 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6104b8e600464bd49a70e2affda49bd5, type: 2}
   - {fileID: 11400000, guid: 57d827bc44842c940bde5883686d0a51, type: 2}
   - {fileID: 11400000, guid: e023c6fb730f38745acb95a43bccaa79, type: 2}
+  DoneSprites:
+  - {fileID: 11400000, guid: e702240cd53949a4a8874d5c00df0304, type: 2}
+  - {fileID: 11400000, guid: 573a1979e184a6343808e5de23fc1590, type: 2}
+  - {fileID: 11400000, guid: 3841fc12e2704d443ab81403b344bd66, type: 2}
+  - {fileID: 11400000, guid: 3b700eab4f4232d4da1316cec800a2c3, type: 2}
+  - {fileID: 11400000, guid: 53c826459f4fb524a8d2be9df24ba01e, type: 2}
+  - {fileID: 11400000, guid: 01730e2e581a4ce4fbf5b859a6a33036, type: 2}
+  - {fileID: 11400000, guid: e8ff57145d2cdbc49963979c842218a4, type: 2}
+  - {fileID: 11400000, guid: bc2025ece833e2c4ca9b78e980d0bdaa, type: 2}
+  - {fileID: 11400000, guid: 937e19bc657644742b9851fbc3e9a028, type: 2}
+  - {fileID: 11400000, guid: d8393f8ea6bd63d47aa59e10bc9bb4e3, type: 2}
+  - {fileID: 11400000, guid: a1ec7ee25f17fac499b53799a12b46c3, type: 2}
   TentsMap: {fileID: 59876376}
   _text: {fileID: 1281962640}
   _size: 8

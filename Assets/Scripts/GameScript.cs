@@ -287,31 +287,35 @@ public class GameScript : MonoBehaviour
                 }
             }
         }
-
-        printNumbers();
+        
+        printNumbers(1);
 
     }
-    void printNumbers()
+    void printNumbers(int mode = 0)
     {
-        for (int i = 0; i < _size; i++)
-        {
-            if (_tentsCols[i] > 9)
+        TileBase[] tb;
+        if (mode == 0) tb = NumbersSprites;
+        else tb = DoneSprites;
+
+            for (int i = 0; i < _size; i++)
             {
-                TentsMap.SetTile(new Vector3Int(_size, i), NumbersSprites[10]);
+                if (_tentsCols[i] > 9)
+                {
+                    TentsMap.SetTile(new Vector3Int(_size, i), tb[10]);
+                }
+                else
+                {
+                    TentsMap.SetTile(new Vector3Int(_size, i), tb[_tentsCols[i]]);
+                }
+                if (_tentsRows[i] > 9)
+                {
+                    TentsMap.SetTile(new Vector3Int(i, _size), tb[10]);
+                }
+                else
+                {
+                    TentsMap.SetTile(new Vector3Int(i, _size), tb[_tentsRows[i]]);
+                }
             }
-            else
-            {
-                TentsMap.SetTile(new Vector3Int(_size, i), NumbersSprites[_tentsCols[i]]);
-            }
-            if (_tentsRows[i] > 9)
-            {
-                TentsMap.SetTile(new Vector3Int(i, _size), NumbersSprites[10]);
-            }
-            else
-            {
-                TentsMap.SetTile(new Vector3Int(i, _size), NumbersSprites[_tentsRows[i]]);
-            }
-        }
 
     }
     void Update()
@@ -394,7 +398,6 @@ public class GameScript : MonoBehaviour
                     TentsMap.SetTile(vector, CellSprites[0]);
                     _board[vector.x, vector.y].tented = false;
 
-                    if (_board[vector.x, vector.y].theory_tent) _remainingTents++;
 
                     _board[vector.x, vector.y].error = false;
 
@@ -427,13 +430,6 @@ public class GameScript : MonoBehaviour
                     _board[vector.x, vector.y].tented = true;
                     _board[vector.x, vector.y].grassed = false;
 
-                    if (_board[vector.x, vector.y].theory_tent) _remainingTents--;
-
-                    if (_remainingTents == 0)
-                    {
-                        _text.SetActive(true);
-                    }
-
                     // Check Row/Cols Errors
                     userTentsRows[vector.x]++;
                     userTentsCols[vector.y]++;
@@ -443,10 +439,12 @@ public class GameScript : MonoBehaviour
                     bool[,] vis = new bool[_size, _size];
                     checkTentErrorAdd(vector, ref vis);
 
+
+
                 }
             }
         }
-
+        checkWin();
     }
     // Here we decide Tent Color!
     // We check if there's a Tent close -> true
@@ -556,6 +554,31 @@ public class GameScript : MonoBehaviour
 
 
 
+    }
+    private void checkWin()
+    {
+        // Check if theres a wrong tent
+        // and if rows/cols are cleared!
+        for (int i = 0; i < _size; i++)
+        {
+            // error in tents?
+            for (int j = 0; j < _size; j++)
+            {
+                if (_board[i, j].error) return;
+            }
+            // rows cols are cleared?
+            if (_tentsCols[i] != userTentsCols[i]) return;
+            if (_tentsRows[i] != userTentsRows[i]) return;
+
+        }
+        // you won!
+        Win();
+
+    }
+    private void Win()
+    {
+        blocked = true;
+        _text.SetActive(true);
     }
 
     private Vector3Int getCell()
