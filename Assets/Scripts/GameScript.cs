@@ -40,6 +40,7 @@ public class GameScript : MonoBehaviour
     public TileBase[] CellSprites;
     public TileBase[] NumbersSprites;
     public TileBase[] ErrorSprites;
+    public TileBase[] DoneSprites;
 
     /*
     public Texture2D CellGrassSprite;
@@ -340,6 +341,8 @@ public class GameScript : MonoBehaviour
                     _board[vector.x, vector.y].grassed = false;
                     
                     erasing = true;
+
+                    checkZeroLine(vector);
                 }
                 else if (!_board[vector.x, vector.y].grassed && !_board[vector.x, vector.y].tented)
                 {
@@ -347,6 +350,8 @@ public class GameScript : MonoBehaviour
                     _board[vector.x, vector.y].grassed = true;
                     
                     grassing = true;
+
+                    checkZeroLine(vector);
                 }
             }
         }
@@ -362,11 +367,15 @@ public class GameScript : MonoBehaviour
                     _board[vector.x, vector.y].tented = false;
 
                     grassing = true;
+
+                    checkZeroLine(vector);
                 }
                 else if (_board[vector.x, vector.y].grassed && erasing)
                 {
                     TentsMap.SetTile(vector, CellSprites[0]);
                     _board[vector.x, vector.y].grassed = false;
+
+                    checkZeroLine(vector);
                 }
             }
         }
@@ -394,28 +403,7 @@ public class GameScript : MonoBehaviour
                     userTentsRows[vector.x]--;
                     userTentsCols[vector.y]--;
 
-                    if (userTentsRows[vector.x] <= _tentsRows[vector.x])
-                    {
-                        if (_tentsRows[vector.x] > 9)
-                        {
-                            TentsMap.SetTile(new Vector3Int(vector.x, _size), NumbersSprites[10]);
-                        }
-                        else
-                        {
-                            TentsMap.SetTile(new Vector3Int(vector.x, _size), NumbersSprites[_tentsRows[vector.x]]);
-                        }
-                    }
-                    if (userTentsCols[vector.y] <= _tentsCols[vector.y])
-                    {
-                        if (_tentsCols[vector.y] > 9)
-                        {
-                            TentsMap.SetTile(new Vector3Int(_size, vector.y), NumbersSprites[10]);
-                        }
-                        else
-                        {
-                            TentsMap.SetTile(new Vector3Int(_size, vector.y), NumbersSprites[_tentsCols[vector.y]]);
-                        }
-                    }
+                    decideRowColor(vector);
 
 
                     // Now we check tents that were close
@@ -432,7 +420,6 @@ public class GameScript : MonoBehaviour
                             checkTentErrorAdd(new Vector3Int(i_directions[i] + vector.x, j_directions[i] + vector.y), ref vis);
                         }
                     }
-
 
                 }
                 else
@@ -451,29 +438,7 @@ public class GameScript : MonoBehaviour
                     userTentsRows[vector.x]++;
                     userTentsCols[vector.y]++;
 
-                    if (userTentsRows[vector.x] > _tentsRows[vector.x])
-                    {
-                        if (_tentsRows[vector.x] > 9)
-                        {
-                            TentsMap.SetTile(new Vector3Int(vector.x, _size), ErrorSprites[10]);
-                        }
-                        else
-                        {
-                            TentsMap.SetTile(new Vector3Int(vector.x, _size), ErrorSprites[_tentsRows[vector.x]]);
-                        }
-                    }
-                    if (userTentsCols[vector.y] > _tentsCols[vector.y])
-                    {
-                        if (_tentsCols[vector.y] > 9)
-                        {
-                            TentsMap.SetTile(new Vector3Int(_size, vector.y), ErrorSprites[10]);
-                        }
-                        else
-                        {
-                            TentsMap.SetTile(new Vector3Int(_size, vector.y), ErrorSprites[_tentsCols[vector.y]]);
-                        }
-                    }
-
+                    decideRowColor(vector);
 
                     bool[,] vis = new bool[_size, _size];
                     checkTentErrorAdd(vector, ref vis);
@@ -527,7 +492,71 @@ public class GameScript : MonoBehaviour
         }
     }
 
+    private void decideRowColor(Vector3Int vector)
+    {
+        TileBase[] numberColors;
 
+        // Rows:
+        if (userTentsRows[vector.x] > _tentsRows[vector.x])
+            numberColors = ErrorSprites;
+        else if (userTentsRows[vector.x] == _tentsRows[vector.x] && userTentsRows[vector.x] != 0)
+            numberColors = DoneSprites;
+        else
+            numberColors = NumbersSprites;
+
+        if (_tentsRows[vector.x] > 9)
+            TentsMap.SetTile(new Vector3Int(vector.x, _size), numberColors[10]);
+        else
+            TentsMap.SetTile(new Vector3Int(vector.x, _size), numberColors[_tentsRows[vector.x]]);
+
+        // Columns:
+        if (userTentsCols[vector.y] > _tentsCols[vector.y])
+            numberColors = ErrorSprites;
+        else if (userTentsCols[vector.y] == _tentsCols[vector.y] && userTentsCols[vector.y] != 0)
+            numberColors = DoneSprites;
+        else
+            numberColors = NumbersSprites;
+
+        if (_tentsCols[vector.y] > 9)
+            TentsMap.SetTile(new Vector3Int(_size, vector.y), numberColors[10]);
+        else
+            TentsMap.SetTile(new Vector3Int(_size, vector.y), numberColors[_tentsCols[vector.y]]);
+
+    }
+    private void checkZeroLine(Vector3Int vector)
+    {
+        bool notgrassedFound = false;
+        if (_tentsRows[vector.x] == 0)
+        {
+            for (int i = 0; i < _size && !notgrassedFound; i++)
+            {
+                if (!_board[vector.x, i].grassed && !_board[vector.x, i].tree) notgrassedFound = true;
+            }
+
+            if (notgrassedFound)
+                TentsMap.SetTile(new Vector3Int(vector.x, _size), NumbersSprites[0]);
+            else
+                TentsMap.SetTile(new Vector3Int(vector.x, _size), DoneSprites[0]);
+
+        }
+
+        notgrassedFound = false;
+        if (_tentsCols[vector.y] == 0)
+        {
+            for (int i = 0; i < _size && !notgrassedFound; i++)
+            {
+                if (!_board[i, vector.y].grassed && !_board[i, vector.y].tree) notgrassedFound = true;
+            }
+            if (notgrassedFound)
+                TentsMap.SetTile(new Vector3Int(_size, vector.y), NumbersSprites[0]);
+            else
+                TentsMap.SetTile(new Vector3Int(_size, vector.y), DoneSprites[0]);
+
+        }
+
+
+
+    }
 
     private Vector3Int getCell()
     {

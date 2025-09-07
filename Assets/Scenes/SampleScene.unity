@@ -637,7 +637,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b4c8159c4a2f3e246bc7a05d046a4f77, type: 2}
   - {fileID: 11400000, guid: 3b289616b1b95fa47bbb6cce7933b511, type: 2}
   NumbersSprites:
-  - {fileID: 11400000, guid: 4aca03f04b5484f40ac9c736a493f13a, type: 2}
+  - {fileID: 11400000, guid: e702240cd53949a4a8874d5c00df0304, type: 2}
   - {fileID: 11400000, guid: 2482c8461298f6c44a16596d827ffbf1, type: 2}
   - {fileID: 11400000, guid: 06f03c8ee08695e438be8be63789ff0f, type: 2}
   - {fileID: 11400000, guid: 443d3ad2219c7ad4e8894a04698fe8fc, type: 2}
