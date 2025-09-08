@@ -9,9 +9,13 @@ using UnityEditor;
 using UnityEditor.Tilemaps;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using UnityEngine.UI;
 
 public class GameScript : MonoBehaviour
 {
+    // SIGNLETON
+    public static GameScript Instance { get; private set; }
+
     // board
     private Cell[,] _board;
 
@@ -26,10 +30,16 @@ public class GameScript : MonoBehaviour
     private bool grassing = false;
     private bool erasing = false;
     private bool blocked = false;
+    private bool won = false;
 
 
     private int[] userTentsRows;
     private int[] userTentsCols;
+
+    private int newSize = -1;
+    private int newTrees = -1;
+
+    private bool customSeed;
 
     // seed
 
@@ -53,24 +63,45 @@ public class GameScript : MonoBehaviour
 
     [SerializeField] private GameObject _text;
 
+    [SerializeField] private GameObject _ngpWindow;
+
     public int _size;
 
     public int _trees;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    // NG+ inputs
+    public TMP_InputField sizeInput;
+    public TMP_InputField treeInput;
+    public TMP_InputField seedInput;
+
+
+
+    private void Awake()
+    {
+        if (Instance == null)
+            Instance = this;
+        else
+            Destroy(gameObject);
+
+        sizeInput.onValueChanged.AddListener(changeDimension);
+        treeInput.onValueChanged.AddListener(changeTree);
+        seedInput.onValueChanged.AddListener(changeSeed);
+
+        _ngpWindow.SetActive(false);
+    }
+
+
     void Start()
     {
+        customSeed = false;
+        
         /* Creamos tablero
         * etc etc
         */
         NewBoard();
         printBoard();
 
-
-        Camera.main.transform.position = new Vector3(_size, _size / 2f, -1f);
-
-        // Quiero que más o menos la escala sea similar a 8 -> 6f, entonces:
-        Camera.main.orthographicSize = (_size*6f)/8f;
+        adjustCamera();
 
     }
 
@@ -78,6 +109,14 @@ public class GameScript : MonoBehaviour
 
     void NewBoard()
     {
+        if (newTrees != -1) _trees = newTrees;
+        if (newSize != -1)
+        {
+            _size = newSize;
+
+            adjustCamera();
+        }
+
         _remainingTents = _trees;
         _board = new Cell[_size,_size];
 
@@ -98,10 +137,12 @@ public class GameScript : MonoBehaviour
 
         _treesTemporal = new Stack<PolloLoco>();
 
-        _seed = DateTime.Now.Millisecond + DateTime.Now.Second * 1000;
+        if (!customSeed)
+        {
+            _seed = DateTime.Now.Millisecond + DateTime.Now.Second * 1000;
+        }
 
         System.Random rnd = new System.Random(_seed);
-
         for (int i = 0; i < _trees; i++)
         {
             int random_i, random_j;
@@ -156,7 +197,7 @@ public class GameScript : MonoBehaviour
                 else
                 {
                     _board[random_i, random_j].tree = true;
-                    (int, int)[] directions = Utilities.getShuffledDirections(_seed);
+                    (int, int)[] directions = Utilities.getShuffledDirections(ref rnd);
 
                     for (int j = 0; j < directions.Length && !found; j++)
                     {
@@ -445,6 +486,16 @@ public class GameScript : MonoBehaviour
         }
         checkWin();
     }
+    private void adjustCamera()
+    {
+
+        Camera.main.transform.position = new Vector3(_size, _size / 2f, -1f);
+
+        // Quiero que más o menos la escala sea similar a 8 -> 6f, entonces:
+        Camera.main.orthographicSize = (_size * 6f) / 8f;
+    }
+
+
     // Here we decide Tent Color!
     // We check if there's a Tent close -> true
     // We check if there's a Tree close -> false
@@ -576,6 +627,16 @@ public class GameScript : MonoBehaviour
     }
     private void Win()
     {
+        if (!won)
+        {
+            _ngpWindow.SetActive(true);
+            LeanTween.cancel(_ngpWindow);
+            LeanTween.scale(_ngpWindow, new Vector3(1f, 1f), 1f).setEaseOutExpo();
+
+            won = true;
+        }
+
+
         blocked = true;
 
         _text.SetActive(true); 
@@ -605,5 +666,61 @@ public class GameScript : MonoBehaviour
         if (vector.x < 0 || vector.x >= _size) return false;
         if (vector.y < 0 || vector.y >= _size) return false;
         return true;
+    }
+
+
+    // instance functions:
+
+    public int getSeed()
+    {
+        return _seed;
+    }
+
+    // new game plus options:
+
+    public void changeDimension(string str)
+    {
+        int n;
+        Int32.TryParse(str, out n);
+
+        if (n > 3 && n < 30)
+        {
+            newSize = n;
+
+            if (_trees >= (n / 2) * (n / 2) || _trees < 0
+                || newTrees >= (n/2) * (n/2))
+            {
+                newTrees = 1;
+            }
+        }
+    }
+
+    public void changeTree(string str)
+    {
+        int n;
+        Int32.TryParse(str, out n);
+
+        if (n >= (_size/2)* (_size / 2) || n < 0)
+        {
+            newTrees = 1;
+        }
+        else
+        {
+            newTrees = n;
+        }
+    }
+
+
+    public void changeSeed(string str)
+    {
+        if (str != "")
+        {
+            int n;
+            Int32.TryParse(str, out n);
+
+            _seed = n;
+            customSeed = true;
+
+        }
     }
 }

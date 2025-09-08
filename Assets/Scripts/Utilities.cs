@@ -6,9 +6,8 @@ public static class Utilities
     private static (int, int)[] directions = { (-1, 0), (0,-1), (0, 1), (1, 0) };
 
 
-   public static (int, int)[] getShuffledDirections(int seed)
+   public static (int, int)[] getShuffledDirections(ref System.Random rng)
     {
-        System.Random rng = new System.Random(seed);
 
         for (int i = directions.Length - 1; i > 0; i--)
         {
