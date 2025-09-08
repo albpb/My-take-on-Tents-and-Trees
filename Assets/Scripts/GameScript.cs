@@ -6,7 +6,6 @@ using System.Linq;
 using TMPro;
 using Unity.VisualScripting.Antlr3.Runtime.Tree;
 using UnityEditor;
-using UnityEditor.Tilemaps;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 using UnityEngine.UI;
@@ -371,6 +370,7 @@ public class GameScript : MonoBehaviour
         {
             blocked = true;
             solvePrint();
+
         }
 
         // Poner hierba
@@ -631,7 +631,7 @@ public class GameScript : MonoBehaviour
         {
             _ngpWindow.SetActive(true);
             LeanTween.cancel(_ngpWindow);
-            LeanTween.scale(_ngpWindow, new Vector3(1f, 1f), 1f).setEaseOutExpo();
+            LeanTween.scale(_ngpWindow, new Vector3(0.75f, 0.75f), 1f).setEaseOutExpo();
 
             won = true;
         }
